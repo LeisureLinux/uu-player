@@ -83,7 +83,7 @@ jobs:
 
       # ---- Rust builds ----
       - name: Install Rust toolchain
-        if: matrix.tool == 'rust'
+        if: matrix.tool == 'rust' || matrix.tool == 'android'
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
