@@ -13,8 +13,13 @@ pub const PORT: u16 = 8099;
 
 /// Build the axum router with all embedded assets and API endpoints.
 pub fn router() -> Router {
+    router_with_activity(Arc::new(RwLock::new(Instant::now())))
+}
+
+/// Build router with a caller-owned activity timestamp (desktop binary uses it for idle timeout).
+pub fn router_with_activity(last_activity: Arc<RwLock<Instant>>) -> Router {
     let state = lib_impl::AppState {
-        last_activity: Arc::new(RwLock::new(Instant::now())),
+        last_activity,
         vod: Arc::new(lib_impl::VodState::new()),
     };
     Router::new()

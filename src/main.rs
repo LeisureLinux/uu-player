@@ -1,10 +1,14 @@
 use anyhow::Result;
-use uu_player::router;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tokio::sync::RwLock;
+
 
 #[tokio::main]
 async fn main() -> Result<()> {
     let port = uu_player::PORT;
-    let app = router();
+    let last_activity = Arc::new(RwLock::new(Instant::now()));
+    let app = uu_player::router_with_activity(last_activity.clone());
 
     // Try to bind, if already in use just open browser and exit
     let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
@@ -34,13 +38,12 @@ async fn main() -> Result<()> {
     // IPTV_NO_IDLE=1) stay up forever.
     let idle_exit = !headless && std::env::var_os("IPTV_NO_IDLE").is_none();
     if idle_exit {
+        let activity = last_activity.clone();
         tokio::spawn(async move {
             loop {
-                tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-                // No shared state needed here: simply exit if no request hit the server recently.
-                if ACTIVITY.load(std::sync::atomic::Ordering::Relaxed) {
-                    ACTIVITY.store(false, std::sync::atomic::Ordering::Relaxed);
-                } else {
+                tokio::time::sleep(Duration::from_secs(10)).await;
+                let last = *activity.read().await;
+                if last.elapsed() > Duration::from_secs(180) {
                     println!("Idle timeout reached, shutting down...");
                     std::process::exit(0);
                 }
@@ -51,5 +54,3 @@ async fn main() -> Result<()> {
     axum::serve(listener, app).await?;
     Ok(())
 }
-
-static ACTIVITY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

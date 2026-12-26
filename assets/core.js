@@ -336,7 +336,11 @@
         btn.textContent = item.name;
         btn.title = item.name + " (" + item.content.length + " 字符)";
         btn.addEventListener("click", function() {
+          // 切换历史列表：以该列表为当前频道源，重新解析并渲染
+          allChannels = [];
           parseChannelList(item.content, item.name, item.id, false);
+          saveChannels();
+          probeStatus.textContent = "已切换播放列表：" + item.name;
         });
         historyItems.appendChild(btn);
       });
@@ -565,9 +569,13 @@
     // 自动加载内置的默认播放列表，使频道列表立即显示
     (function autoLoadDefaultPlaylist() {
       if (location.protocol === "file:") return;
-      fetch("leisurelinux.m3u")
+      fetch("/leisurelinux.m3u", { cache: "no-store" })
         .then(function(r) { return r.ok ? r.text() : Promise.reject(r.status); })
-        .then(function(content) { parseChannelList(content, "leisurelinux.m3u", "builtin:leisurelinux.m3u", true); })
+        .then(function(content) {
+          if (content && content.indexOf("#EXTM3U") !== -1) {
+            parseChannelList(content, "leisurelinux.m3u", "builtin:leisurelinux.m3u", true);
+          }
+        })
         .catch(function() {});
     })();
     renderHistory();
