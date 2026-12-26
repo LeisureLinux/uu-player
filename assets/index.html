@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>UU影视播放器(v26.1226.11)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="hls.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="UU-Player 图标">
+    <h1>UU影视播放器(v26.1226.11)</h1>
+    <div class="header-hint">快捷键：L 聚焦地址框 · ↑↓ 选台 · Enter 播放 · 空格 暂停 · +/- 音量 · M 静音 · F 全屏 · P 画中画</div>
+    <div class="theme-switch" id="themeSwitch" title="切换渲染色系">
+      <button type="button" class="theme-dot" data-theme="red" title="红色系" aria-label="红色系"></button>
+      <button type="button" class="theme-dot" data-theme="orange" title="橙色系" aria-label="橙色系"></button>
+      <button type="button" class="theme-dot" data-theme="purple" title="紫色系" aria-label="紫色系"></button>
+      <button type="button" class="theme-dot" data-theme="white" title="白色系" aria-label="白色系"></button>
+      <button type="button" class="theme-dot" data-theme="black" title="黑色系" aria-label="黑色系"></button>
+    </div>
+  </header>
+  <div class="main-container">
+    <div class="player-container">
+      <div class="spinner-overlay" id="spinner">
+        <div class="spinner"></div>
+      </div>
+      <video id="videoPlayer" controls></video>
+    </div>
+    <aside class="channel-list" id="channelList">
+      <div class="tab-bar">
+        <button type="button" id="tabLive" class="tab-btn active">直播</button>
+        <button type="button" id="tabVod" class="tab-btn">影视</button>
+      </div>
+      <div class="channel-list-title" id="channelListTitle">
+        <span>频道列表</span>
+        <button type="button" id="quitBtn" class="quit-btn" title="退出播放器并关闭后台进程">✕</button>
+      </div>
+      <div class="organize-bar">
+        <input type="text" id="channelSearch" class="organize-search" placeholder="搜索频道名...">
+        <button type="button" id="probeBtn" class="organize-btn">检测可用性</button>
+        <button type="button" id="stopProbeBtn" class="organize-btn" hidden>停止</button>
+        <select id="filterSelect" class="organize-select" title="筛选频道">
+          <option value="all">全部</option>
+          <option value="ok">仅可播</option>
+          <option value="alive">可播+未知</option>
+          <option value="dead">仅失效</option>
+          <option value="fav">仅收藏</option>
+        </select>
+        <button type="button" id="clearHealthBtn" class="organize-btn" title="清除检测结果">清状态</button>
+        <label class="autoplay-toggle" title="启动时自动播放上次观看的频道">
+          <input type="checkbox" id="autoPlayToggle"> 自动播放上次频道
+        </label>
+      </div>
+      <div class="probe-status" id="probeStatus"></div>
+      <div id="channelsContainer">
+        <!-- 频道由脚本动态生成 -->
+      </div>
+      <div class="playlist-history">
+        <div class="history-title">历史播放列表（最多 10 个）</div>
+        <div class="history-items" id="historyItems"></div>
+      </div>
+      <div id="vodPanel" hidden>
+        <div class="vod-search-bar">
+          <input type="text" id="vodSearchInput" class="organize-search" placeholder="搜索电影 / 剧集 / 动漫…">
+          <button type="button" id="vodSearchBtn" class="organize-btn">搜索</button>
+        </div>
+        <div class="vod-status" id="vodStatus"></div>
+        <div id="vodRecent" class="vod-recent" hidden></div>
+        <div id="vodResults" class="vod-results"></div>
+        <div id="vodDetail" class="vod-detail" hidden></div>
+      </div>
+    </aside>
+  </div>
+  <div class="file-input">
+    <div class="url-input-wrap">
+      <textarea id="m3uUrlInput" class="url-textarea" rows="2" placeholder="粘贴 .m3u / .m3u8 订阅 URL，可多行，一行一个 URL"></textarea>
+      <button type="button" id="uploadBtn" class="file-label">上传</button>
+    </div>
+  </div>
+  <footer>
+    本软件由 <a href="https://github.com/LeisureLinux/" target="_blank" rel="noopener noreferrer">@LeisureLinux</a> 友情制作：支持 <a href="README-Win7.txt" target="_blank" rel="noopener noreferrer">Win7</a> 单二进制的轻量影视播放器。<br>
+    版权声明：影视节目来源于互联网，与本软件无关！
+  </footer>
+  <script src="core.js"></script>
+</body>
+</html>

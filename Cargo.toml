@@ -1,0 +1,24 @@
+[package]
+name = "UU-Player"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "UU-Player"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.5", features = ["cors"] }
+reqwest = { version = "0.12", features = ["rustls-tls", "hickory-dns"], default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+open = "5"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

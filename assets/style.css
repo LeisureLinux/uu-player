@@ -1,0 +1,746 @@
+/* 基础样式 */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+       font-family: "Microsoft YaHei", "SimSun", Arial, sans-serif;
+       background-color: #000;
+       color: #fff;
+       display: flex;
+       flex-direction: column;
+       height: 100vh;
+       overflow: hidden;
+    }
+    /* 顶栏：仅 Logo + 标题，靠左显示 */
+    header {
+       background-color: #111;
+       padding: 0.6rem 1rem;
+       border-bottom: 1px solid #333;
+       display: flex;
+       align-items: center;
+       justify-content: flex-start;
+    }
+    header img {
+       height: 40px;
+       margin-right: 10px;
+    }
+    header h1 {
+       font-size: 1.2rem;
+       font-weight: 600;
+       flex: none;
+    }
+    header .header-hint {
+       flex: 1 1 auto;
+       text-align: center;
+       font-size: 0.80rem;
+       color: var(--theme-muted, #9ab);
+       padding: 0 10px;
+       text-align: center;
+       line-height: 1.25;
+       overflow: hidden;
+    }
+    /* 主体：视频区 + 频道列表 */
+    .main-container {
+       display: flex;
+       flex: 1 1 auto;
+       min-height: 0;
+       overflow: hidden;
+    }
+    .player-container {
+       flex: 3;
+       min-width: 0;
+       min-height: 0;
+       position: relative;
+       background-color: #000;
+       display: flex;
+       align-items: center;
+       justify-content: center;
+    }
+    .player-container video {
+       display: block;
+       width: 100%;
+       height: 100%;
+       object-fit: contain;
+       background-color: #000;
+    }
+    /* 影视播放时：铺满播放器区域，避免宽屏视频上下留黑边 */
+    body.vod-playing .player-container {
+       align-items: stretch;
+       justify-content: stretch;
+    }
+    body.vod-playing .player-container video {
+       width: 100%;
+       height: 100%;
+       object-fit: cover;
+    }
+    /* 加载转圈 */
+    .spinner-overlay {
+       position: absolute;
+       top: 0;
+       left: 0;
+       width: 100%;
+       height: 100%;
+       background: rgba(0,0,0,0.6);
+       display: flex;
+       align-items: center;
+       justify-content: center;
+       z-index: 10;
+       display: none;
+    }
+    .spinner {
+       border: 8px solid #f3f3f3;
+       border-top: 8px solid #3498db;
+       border-radius: 50%;
+       width: 60px;
+       height: 60px;
+       animation: spin 1s linear infinite;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+    /* 频道列表：自身纵向布局，频道滚动区 + 底部历史行 */
+    .channel-list {
+       flex: 1 1 0;
+       min-width: 220px;
+       max-width: 32vw;
+       background-color: #222;
+       padding: 10px;
+       display: flex;
+       flex-direction: column;
+       min-height: 0;
+       overflow: hidden;
+    }
+    .channel-list-title {
+       padding: 6px 10px;
+       margin-bottom: 6px;
+       font-weight: bold;
+       color: #64c4ff;
+       border-bottom: 1px solid #444;
+       flex: none;
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       gap: 8px;
+    }
+    .channel-list-title > span {
+       overflow: hidden;
+       text-overflow: ellipsis;
+       white-space: nowrap;
+    }
+    .quit-btn {
+       flex: none;
+       background: #3a2020;
+       color: #ffb0b0;
+       border: 1px solid #804040;
+       border-radius: 3px;
+       padding: 1px 7px;
+       font-size: 0.85rem;
+       line-height: 1.3;
+       cursor: pointer;
+    }
+    .quit-btn:hover { background: #702828; color: #fff; }
+    /* 频道整理工具条 */
+    .organize-bar {
+       flex: none;
+       display: flex;
+       flex-wrap: wrap;
+       gap: 4px;
+       align-items: center;
+       margin-bottom: 6px;
+    }
+    .organize-search, .organize-select {
+       background: #161616;
+       color: #eee;
+       border: 1px solid #555;
+       border-radius: 3px;
+       padding: 3px 6px;
+       font-size: 0.78rem;
+       font-family: inherit;
+    }
+    .organize-search { flex: 1 1 100px; min-width: 80px; }
+    .organize-btn {
+       background: #2b6cb0;
+       color: #fff;
+       border: 1px solid #4a90d9;
+       border-radius: 3px;
+       padding: 3px 7px;
+       font-size: 0.76rem;
+       font-family: inherit;
+       cursor: pointer;
+    }
+    .organize-btn:hover { background: #3182ce; }
+    .organize-btn[hidden] { display: none; }
+    .autoplay-toggle {
+       flex: 1 1 100%;
+       display: flex;
+       align-items: center;
+       gap: 4px;
+       font-size: 0.76rem;
+       color: #cde;
+       cursor: pointer;
+       user-select: none;
+    }
+    .probe-status {
+       flex: none;
+       font-size: 0.74rem;
+       color: #9ab;
+       min-height: 15px;
+       margin-bottom: 4px;
+       white-space: nowrap;
+       overflow: hidden;
+       text-overflow: ellipsis;
+    }
+    #channelsContainer {
+       flex: 1 1 auto;
+       min-height: 0;
+       overflow-y: auto;
+    }
+    .channel {
+       padding: 10px;
+       margin-bottom: 5px;
+       border-bottom: 1px solid #444;
+       cursor: pointer;
+       transition: background 0.15s ease;
+       display: flex;
+       align-items: center;
+       gap: 8px;
+    }
+    .channel:hover { background-color: #444; }
+    .channel.selected { background-color: #666; }
+    .channel-title {
+       flex: 1 1 auto;
+       min-width: 0;
+       overflow: hidden;
+       text-overflow: ellipsis;
+       white-space: nowrap;
+    }
+    .fav-btn {
+       flex: none;
+       width: 24px;
+       height: 24px;
+       line-height: 22px;
+       text-align: center;
+       font-size: 1rem;
+       color: #888;
+       background: transparent;
+       border: 1px solid #555;
+       border-radius: 4px;
+       cursor: pointer;
+    }
+    .fav-btn:hover { color: #ffd54f; border-color: #ffd54f; }
+    .fav-btn.fav-on { color: #ffd54f; border-color: #ffd54f; background-color: #4a3b12; }
+    .health-dot {
+       flex: none;
+       width: 10px;
+       height: 10px;
+       border-radius: 50%;
+       background: #555;
+       border: 1px solid #777;
+       cursor: help;
+    }
+    .health-dot.ok { background: #3ecf5a; border-color: #8cf0a0; }
+    .health-dot.no_manifest, .health-dot.no_segment, .health-dot.no_video { background: #e0a020; border-color: #ffd06a; }
+    .health-dot.unknown { background: #7a8a9a; border-color: #a8b8c8; }
+    .health-dot.dead, .health-dot.bad_url { background: #e04848; border-color: #ff9090; }
+    .fav-section {
+       background-color: #3a3018;
+       border: 1px solid #7a6228;
+       border-radius: 4px;
+       padding: 6px;
+       margin-bottom: 10px;
+    }
+    .fav-section .section-label {
+       color: #ffd54f;
+       border-bottom-color: #7a6228;
+       margin-top: 0;
+    }
+    .fav-section .channel {
+       background-color: #4a3c1e;
+       border-bottom-color: #6b5628;
+       border-radius: 3px;
+    }
+    .fav-section .channel:hover { background-color: #5c4b26; }
+    .fav-section .channel.selected { background-color: #7a6331; }
+    .section-label {
+       padding: 4px 10px;
+       margin: 6px 0 4px;
+       font-size: 0.78rem;
+       color: #64c4ff;
+       border-bottom: 1px solid #444;
+       flex: none;
+    }
+    /* 历史播放列表：固定在频道列表下方的一行 */
+    .playlist-history {
+       flex: none;
+       border-top: 1px solid #444;
+       padding-top: 8px;
+       margin-top: 8px;
+       background-color: #222;
+    }
+    .history-title {
+       font-size: 0.78rem;
+       color: #9ab;
+       margin-bottom: 6px;
+    }
+    .history-items {
+       display: flex;
+       flex-wrap: nowrap;
+       gap: 6px;
+       overflow-x: auto;
+       padding-bottom: 4px;
+    }
+    .history-item {
+       flex: none;
+       max-width: 150px;
+       padding: 4px 8px;
+       font-size: 0.78rem;
+       color: #cde;
+       background-color: #333;
+       border: 1px solid #555;
+       border-radius: 4px;
+       cursor: pointer;
+       white-space: nowrap;
+       overflow: hidden;
+       text-overflow: ellipsis;
+    }
+    .history-item:hover { background-color: #3d5a80; border-color: #64c4ff; }
+    .history-item.active { background-color: #2b6cb0; border-color: #64c4ff; color: #fff; }
+    /* 独立说明区：位于 .main-container 之后、footer 之前 */
+    .file-input {
+       background-color: #151515;
+       padding: 10px 16px;
+       text-align: center;
+       border-top: 1px solid #333;
+       flex: none;
+    }
+    .file-input p { margin-bottom: 5px; font-size: 0.9rem; }
+    .file-input p.hint { font-size: 0.8rem; color: #9ab; margin-top: 6px; }
+    .url-input-wrap {
+       display: flex;
+       align-items: stretch;
+       justify-content: center;
+       gap: 10px;
+       max-width: 900px;
+       margin: 0 auto;
+    }
+    .url-textarea {
+       flex: 1 1 auto;
+       min-width: 200px;
+       background-color: #0d0d0d;
+       color: #eee;
+       border: 1px solid #555;
+       border-radius: 4px;
+       padding: 6px 8px;
+       font-family: "Microsoft YaHei", "SimSun", Arial, sans-serif;
+       font-size: 0.9rem;
+       resize: vertical;
+       line-height: 1.4;
+    }
+    .url-textarea:focus { outline: 2px solid #64c4ff; outline-offset: 1px; }
+    .file-label {
+       display: inline-block;
+       align-self: center;
+       margin: 0;
+       padding: 0.6rem 1.6rem;
+       font-size: 1rem;
+       color: #fff;
+       background-color: #2b6cb0;
+       border: 1px solid #4a90d9;
+       border-radius: 4px;
+       cursor: pointer;
+    }
+    .file-label:hover { background-color: #3182ce; }
+    .file-label:focus { outline: 2px solid #64c4ff; outline-offset: 2px; }
+    /* 页脚 */
+    footer {
+       background-color: #111;
+       padding: 8px 10px;
+       text-align: center;
+       border-top: 1px solid #333;
+       font-size: 0.85rem;
+       color: #bbb;
+       flex: none;
+    }
+    /* 窄屏改为上下布局 */
+    @media (max-width: 768px) {
+       .main-container { flex-direction: column; }
+       .player-container, .channel-list { flex: none; width: 100%; max-width: none; }
+       .player-container { height: 45vh; }
+       .channel-list { height: 45vh; }
+    }
+    /* ===== 影视（VOD）面板 ===== */
+    .tab-bar {
+       flex: none;
+       display: flex;
+       gap: 4px;
+       margin-bottom: 6px;
+    }
+    .tab-btn {
+       flex: 1 1 0;
+       background: #161616;
+       color: #9ab;
+       border: 1px solid #555;
+       border-radius: 4px;
+       padding: 5px 8px;
+       font-size: 0.82rem;
+       font-family: inherit;
+       cursor: pointer;
+    }
+    .tab-btn:hover { color: #eee; border-color: #64c4ff; }
+    .tab-btn.active { background: #2b6cb0; border-color: #64c4ff; color: #fff; font-weight: bold; }
+    #vodPanel {
+       flex: 1 1 auto;
+       min-height: 0;
+       display: flex;
+       flex-direction: column;
+       gap: 6px;
+    }
+    #vodPanel[hidden] { display: none; }
+    .vod-search-bar {
+       flex: none;
+       display: flex;
+       gap: 4px;
+    }
+    .vod-search-bar .organize-search { flex: 1 1 auto; }
+    .vod-status {
+       flex: none;
+       font-size: 0.72rem;
+       color: #9ab;
+       min-height: 15px;
+       line-height: 1.35;
+    }
+    .vod-results {
+       flex: 1 1 auto;
+       min-height: 0;
+       overflow-y: auto;
+       display: flex;
+       flex-direction: column;
+       gap: 5px;
+    }
+    .vod-results[hidden] { display: none; }
+    .vod-card {
+       display: flex;
+       gap: 8px;
+       padding: 6px;
+       background: #2a2a2a;
+       border: 1px solid #444;
+       border-radius: 4px;
+       cursor: pointer;
+    }
+    .vod-card:hover { background: #3a3a3a; border-color: #64c4ff; }
+    .vod-poster {
+       flex: none;
+       width: 46px;
+       height: 66px;
+       object-fit: cover;
+       background: #111;
+       border-radius: 2px;
+    }
+    .vod-card-body {
+       flex: 1 1 auto;
+       min-width: 0;
+       display: flex;
+       flex-direction: column;
+       gap: 3px;
+    }
+    .vod-card-title {
+       font-size: 0.86rem;
+       color: #eee;
+       overflow: hidden;
+       text-overflow: ellipsis;
+       white-space: nowrap;
+    }
+    .vod-card-meta { font-size: 0.72rem; color: #9ab; }
+    .vod-badge {
+       display: inline-block;
+       padding: 0 5px;
+       margin-right: 4px;
+       font-size: 0.68rem;
+       border-radius: 3px;
+       background: #2b6cb0;
+       color: #fff;
+    }
+    .vod-detail {
+       flex: 1 1 auto;
+       min-height: 0;
+       overflow-y: auto;
+    }
+    .vod-detail[hidden] { display: none; }
+    .vod-detail-head {
+       display: flex;
+       gap: 8px;
+       align-items: flex-start;
+       margin-bottom: 6px;
+    }
+    .vod-detail-title {
+       font-size: 0.92rem;
+       color: #64c4ff;
+       font-weight: bold;
+       line-height: 1.3;
+    }
+    .vod-back-btn {
+       flex: none;
+       background: #333;
+       color: #cde;
+       border: 1px solid #555;
+       border-radius: 3px;
+       padding: 2px 8px;
+       font-size: 0.74rem;
+       cursor: pointer;
+       font-family: inherit;
+    }
+    .vod-back-btn:hover { background: #444; }
+    .vod-source-label {
+       font-size: 0.76rem;
+       color: #ffd54f;
+       margin: 6px 0 3px;
+    }
+    .vod-episodes {
+       display: flex;
+       flex-wrap: wrap;
+       gap: 4px;
+    }
+    .vod-ep {
+       background: #161616;
+       color: #cde;
+       border: 1px solid #555;
+       border-radius: 3px;
+       padding: 3px 7px;
+       font-size: 0.74rem;
+       cursor: pointer;
+       font-family: inherit;
+       max-width: 100%;
+       overflow: hidden;
+       text-overflow: ellipsis;
+       white-space: nowrap;
+    }
+    .vod-ep:hover { background: #2b6cb0; border-color: #64c4ff; color: #fff; }
+    /* 当前正在播放的源标题 / 集数高亮 */
+    .vod-source-label.playing {
+       color: #fff;
+       background: #1d3a5a;
+       border-left: 3px solid #64c4ff;
+       padding-left: 5px;
+       border-radius: 2px;
+    }
+    .vod-ep.playing {
+       background: #2b6cb0;
+       border-color: #64c4ff;
+       color: #fff;
+       font-weight: bold;
+    }
+    .vod-ep.playing::before { content: "▶ "; }
+    /* 最近观看 */
+    .vod-recent {
+       flex: none;
+       border: 1px solid #3a4a5a;
+       border-radius: 4px;
+       background: #1a2228;
+       padding: 4px 6px 5px;
+       margin-bottom: 4px;
+       max-height: 30%;
+       overflow-y: auto;
+    }
+    .vod-recent[hidden] { display: none; }
+    .vod-recent-head {
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       font-size: 0.74rem;
+       color: #64c4ff;
+       border-bottom: 1px solid #33414d;
+       padding-bottom: 3px;
+       margin-bottom: 3px;
+    }
+    .vod-recent-clear {
+       background: #2a2a2a;
+       color: #cde;
+       border: 1px solid #555;
+       border-radius: 3px;
+       padding: 0 6px;
+       font-size: 0.68rem;
+       cursor: pointer;
+       font-family: inherit;
+    }
+    .vod-recent-clear:hover { background: #444; }
+    .vod-recent-item {
+       display: flex;
+       align-items: center;
+       justify-content: space-between;
+       gap: 6px;
+       padding: 3px 4px;
+       border-radius: 3px;
+       cursor: pointer;
+       font-size: 0.76rem;
+    }
+    .vod-recent-item:hover { background: #2b3a47; color: #fff; }
+    .vod-recent-name {
+       flex: 1 1 auto;
+       min-width: 0;
+       overflow: hidden;
+       text-overflow: ellipsis;
+       white-space: nowrap;
+    }
+    .vod-recent-site {
+       flex: none;
+       font-size: 0.68rem;
+       color: #8aa;
+       max-width: 40%;
+       overflow: hidden;
+       text-overflow: ellipsis;
+       white-space: nowrap;
+    }
+    /* 渲染色系切换：header 顶格靠右的小圆点 */
+    header .theme-switch {
+       margin-left: auto;
+       display: flex;
+       align-items: center;
+       gap: 7px;
+       flex: none;
+    }
+    header .theme-dot {
+       width: 14px;
+       height: 14px;
+       border-radius: 50%;
+       border: 1px solid rgba(255,255,255,0.55);
+       padding: 0;
+       cursor: pointer;
+       outline: none;
+    }
+    header .theme-dot[data-theme="red"]    { background-color: #e04848; }
+    header .theme-dot[data-theme="orange"] { background-color: #f08a24; }
+    header .theme-dot[data-theme="purple"] { background-color: #9b59b6; }
+    header .theme-dot[data-theme="white"]  { background-color: #f2f2f2; }
+    header .theme-dot[data-theme="black"]  { background-color: #101010; }
+    header .theme-dot.active {
+       box-shadow: 0 0 0 2px var(--theme-accent, #64c4ff);
+       border-color: #fff;
+    }
+
+    /* ===== 主题色系（html[data-theme] 覆盖基础暗色变量） ===== */
+    html[data-theme="red"] {
+       --theme-accent: #ff6b6b;
+       --theme-btn: #a32a2a;
+       --theme-btn-hover: #c43838;
+       --theme-btn-border: #e04848;
+       --theme-header: #1c0d0d;
+       --theme-bg: #140808;
+       --theme-panel: #241212;
+       --theme-card: #2e1818;
+       --theme-border: #5a2e2e;
+       --theme-text: #ffe8e8;
+       --theme-muted: #d0a0a0;
+       --theme-title: #ff9a9a;
+    }
+    html[data-theme="orange"] {
+       --theme-accent: #ffb056;
+       --theme-btn: #a75a10;
+       --theme-btn-hover: #c76f18;
+       --theme-btn-border: #f08a24;
+       --theme-header: #1c1208;
+       --theme-bg: #140c05;
+       --theme-panel: #24190e;
+       --theme-card: #302112;
+       --theme-border: #5c4022;
+       --theme-text: #fff0e0;
+       --theme-muted: #d5b28c;
+       --theme-title: #ffc478;
+    }
+    html[data-theme="purple"] {
+       --theme-accent: #c792ea;
+       --theme-btn: #63348c;
+       --theme-btn-hover: #7a43a8;
+       --theme-btn-border: #9b59b6;
+       --theme-header: #150e1e;
+       --theme-bg: #0f0a16;
+       --theme-panel: #1d1428;
+       --theme-card: #271b34;
+       --theme-border: #4d3566;
+       --theme-text: #f0e6ff;
+       --theme-muted: #b59acd;
+       --theme-title: #d7aaff;
+    }
+    html[data-theme="white"] {
+       --theme-accent: #1a6bb5;
+       --theme-btn: #2b6cb0;
+       --theme-btn-hover: #3182ce;
+       --theme-btn-border: #4a90d9;
+       --theme-header: #f2f4f7;
+       --theme-bg: #ffffff;
+       --theme-panel: #f7f9fb;
+       --theme-card: #edf2f7;
+       --theme-border: #cbd5e0;
+       --theme-text: #1a202c;
+       --theme-muted: #4a5568;
+       --theme-title: #1a6bb5;
+    }
+    html[data-theme="black"] {
+       /* 默认黑色系：变量与原始暗色一致 */
+       --theme-accent: #64c4ff;
+       --theme-btn: #2b6cb0;
+       --theme-btn-hover: #3182ce;
+       --theme-btn-border: #4a90d9;
+       --theme-header: #111;
+       --theme-bg: #000;
+       --theme-panel: #222;
+       --theme-card: #2a2a2a;
+       --theme-border: #444;
+       --theme-text: #fff;
+       --theme-muted: #9ab;
+       --theme-title: #64c4ff;
+    }
+
+    /* 色系变量应用：覆盖所有主要界面元素 */
+    html[data-theme] header { background: var(--theme-header); border-bottom-color: var(--theme-border); }
+    html[data-theme] header h1 { color: var(--theme-title); }
+    html[data-theme] body { background: var(--theme-bg); color: var(--theme-text); }
+    html[data-theme] .main-container,
+    html[data-theme] .player-container,
+    html[data-theme] .player-container video { background: var(--theme-bg); }
+    html[data-theme] .channel-list,
+    html[data-theme] .playlist-history { background: var(--theme-panel); }
+    html[data-theme] .channel-list-title { color: var(--theme-title); border-bottom-color: var(--theme-border); }
+    html[data-theme] .organize-bar,
+    html[data-theme] .probe-status,
+    html[data-theme] .vod-status,
+    html[data-theme] .history-title,
+    html[data-theme] .vod-card-meta,
+    html[data-theme] .file-input p.hint,
+    html[data-theme] .vod-recent-site { color: var(--theme-muted); }
+    html[data-theme] .organize-search,
+    html[data-theme] .organize-select,
+    html[data-theme] .url-textarea,
+    html[data-theme] .vod-ep,
+    html[data-theme] .vod-back-btn,
+    html[data-theme] .vod-recent-clear { background: var(--theme-bg); color: var(--theme-text); border-color: var(--theme-border); }
+    html[data-theme] .organize-btn,
+    html[data-theme] .file-label,
+    html[data-theme] .tab-btn.active,
+    html[data-theme] .vod-ep.playing,
+    html[data-theme] .vod-ep:hover,
+    html[data-theme] .vod-ep.playing:hover { background: var(--theme-btn); border-color: var(--theme-btn-border); color: #fff; }
+    html[data-theme] .organize-btn:hover,
+    html[data-theme] .file-label:hover { background: var(--theme-btn-hover); }
+    html[data-theme] .tab-btn { background: var(--theme-bg); color: var(--theme-muted); border-color: var(--theme-border); }
+    html[data-theme] .tab-btn:hover { color: var(--theme-text); border-color: var(--theme-accent); }
+    html[data-theme] .channel { border-bottom-color: var(--theme-border); color: var(--theme-text); }
+    html[data-theme] .channel:hover { background: var(--theme-card); }
+    html[data-theme] .channel.selected { background: var(--theme-border); }
+    html[data-theme] .section-label { color: var(--theme-title); border-bottom-color: var(--theme-border); }
+    html[data-theme] .history-item,
+    html[data-theme] .vod-card,
+    html[data-theme] .vod-recent { background: var(--theme-card); border-color: var(--theme-border); color: var(--theme-text); }
+    html[data-theme] .history-item.active,
+    html[data-theme] .vod-recent-item:hover { background: var(--theme-btn); border-color: var(--theme-btn-border); }
+    html[data-theme] .vod-recent-item { color: var(--theme-text); }
+    html[data-theme] .vod-recent-name { color: var(--theme-text); }
+    html[data-theme] .vod-recent-clear { color: var(--theme-text); }
+    html[data-theme] .vod-back-btn:hover { color: var(--theme-text); border-color: var(--theme-accent); }
+    html[data-theme] .vod-card:hover { background: var(--theme-card); border-color: var(--theme-accent); }
+    html[data-theme] .vod-card-title,
+    html[data-theme] .vod-detail-title,
+    html[data-theme] .vod-recent-head,
+    html[data-theme] .vod-source-label { color: var(--theme-title); }
+    html[data-theme] .vod-source-label.playing { background: var(--theme-btn); border-left-color: var(--theme-accent); color: #fff; }
+    html[data-theme] .fav-section { background: var(--theme-card); border-color: var(--theme-border); }
+    html[data-theme] .fav-section .channel { background: var(--theme-card); border-bottom-color: var(--theme-border); }
+    html[data-theme] .file-input { background: var(--theme-header); border-top-color: var(--theme-border); }
+    html[data-theme] footer { background: var(--theme-header); border-top-color: var(--theme-border); color: var(--theme-muted); }
+    footer a { color: var(--theme-accent, #64c4ff); text-decoration: underline; }
+    footer a:hover { opacity: 0.85; }
