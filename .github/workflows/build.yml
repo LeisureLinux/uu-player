@@ -151,6 +151,7 @@ jobs:
           export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
           export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
           export RANLIB_aarch64_linux_android="$TOOLCHAIN/llvm-ranlib"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
           cargo build --release --lib --target aarch64-linux-android --no-default-features --features android --locked
           mkdir -p android/app/jniLibs/arm64-v8a
           cp target/aarch64-linux-android/release/libuu_player.so android/app/jniLibs/arm64-v8a/
