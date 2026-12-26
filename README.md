@@ -1,5 +1,9 @@
 # UU-Player
 
+<p align="center">
+  <img src="assets/logo.png" alt="UU-Player Logo" width="128" height="128">
+</p>
+
 **单二进制、免安装的轻量 IPTV / 影视 Web 播放器** —— 一个可执行文件双击即用，内嵌全部网页资源与默认频道列表，启动本地 HTTP 服务（`127.0.0.1:8099`）并自动打开浏览器。
 
 > **Win7 特别支持**：提供由 **C 语言 + WinHTTP** 编译的 64 位 Win7 专用单文件 `UU-Player-x86_64-win7-windows-gnu.exe`，不依赖 Python、PowerShell、.NET、WebView2 或任何第三方运行时。Win7 浏览器推荐 **Firefox 115 ESR**（支持到 2027-03）或 Chrome/Edge 109。
