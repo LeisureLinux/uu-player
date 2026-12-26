@@ -57,9 +57,9 @@ jobs:
       - uses: actions/checkout@v4
 
       # ---- Win7 C build ----
-      - name: Install mingw-w64 + zstd (Win7 C cross)
+      - name: Install mingw-w64 (Win7 C cross)
         if: matrix.tool == 'c'
-        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 zstd
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64
 
       - name: Build Win7 C launcher
         if: matrix.tool == 'c'
@@ -73,7 +73,6 @@ jobs:
             -lws2_32 -lwinhttp -lshell32 -lcomctl32 -luser32 -lkernel32
           mkdir -p ../dist
           cp UU-Player.exe "../dist/${{ matrix.artifact }}"
-          zstd -q -f -19 "../dist/${{ matrix.artifact }}" -o "../dist/${{ matrix.artifact }}.zst"
 
       # ---- Rust builds ----
       - name: Install Rust toolchain
@@ -85,18 +84,14 @@ jobs:
 
       - name: Install musl tools (Linux x86_64)
         if: matrix.target == 'x86_64-unknown-linux-musl'
-        run: sudo apt-get update && sudo apt-get install -y musl-tools zstd
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
 
-      - name: Install cross C toolchain + zstd (Linux arm64)
+      - name: Install cross C toolchain (Linux arm64)
         if: matrix.target == 'aarch64-unknown-linux-musl'
         run: |
-          sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu zstd
+          sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
           # ring/cc-rs looks for aarch64-linux-musl-gcc; the distro provides aarch64-linux-gnu-gcc
           sudo ln -sf aarch64-linux-gnu-gcc /usr/bin/aarch64-linux-musl-gcc
-
-      - name: Install zstd (macOS)
-        if: matrix.target == 'aarch64-apple-darwin'
-        run: brew install zstd
 
       - name: Cache cargo
         if: matrix.tool == 'rust'
@@ -116,29 +111,56 @@ jobs:
           mkdir -p dist
           if [ "${{ matrix.target }}" = "x86_64-pc-windows-msvc" ]; then
             cp "target/${{ matrix.target }}/release/UU-Player.exe" "dist/${{ matrix.artifact }}"
-            zstd -q -f -19 "dist/${{ matrix.artifact }}" -o "dist/${{ matrix.artifact }}.zst"
           else
             cp "target/${{ matrix.target }}/release/UU-Player" "dist/${{ matrix.artifact }}"
-            if command -v zstd >/dev/null 2>&1; then
-              zstd -q -f -19 "dist/${{ matrix.artifact }}" -o "dist/${{ matrix.artifact }}.zst"
-            fi
           fi
-          ls -lh dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
           path: dist/*
 
+  package:
+    name: Package archives
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Install zstd and zip
+        run: sudo apt-get update && sudo apt-get install -y zstd zip
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: raw
+          merge-multiple: true
+
+      - name: Compress
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for f in raw/*; do
+            base="$(basename "$f")"
+            if [[ "$base" == *unknown-linux-musl ]]; then
+              zstd -q -f -19 "$f" -o "out/${base}.zst"
+            else
+              zip -q -9 -j "out/${base}.zip" "$f"
+            fi
+          done
+          ls -lh out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: out/*
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: package
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: packages
           path: dist
-          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zst
+          files: dist/*
