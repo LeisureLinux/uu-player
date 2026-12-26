@@ -161,6 +161,7 @@ jobs:
         working-directory: android
         run: |
           set -euo pipefail
+          python3 gen_icons.py
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           mkdir -p ../dist

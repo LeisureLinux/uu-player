@@ -7,3 +7,4 @@ win7/UU-Player.exe
 android/.gradle/
 android/app/jniLibs/
 android/app/build/
+android/app/src/main/res/mipmap-*/
