@@ -51,7 +51,7 @@ Win7 SP1 默认 WinHTTP 最高仅支持 TLS 1.0，部分影视采集站要求 TL
 
 Windows 双击 `.exe`、macOS 双击可执行文件即可。程序监听 `127.0.0.1:8099` 并自动打开浏览器；桌面环境闲置 180 秒后自动退出（`IPTV_NO_IDLE=1` 可常驻）。若端口已被占用，会直接打开已有页面。
 
-Android 安装 APK 后打开，App 内通过 JNI 启动同一个 Rust 本地服务，再由 WebView 加载 `http://127.0.0.1:8099/`，因此搜索影视、看影视、上传 m3u 看直播与 PC 端体验完全一致。解压 `UU-Player-aarch64-linux-android.apk.zip` 得到 `.apk` 后安装（首次安装需在系统设置中允许「安装未知来源应用」）。
+Android 版通过 JNI 在 App 内启动同一个 Rust 本地服务，再由 WebView 加载 `http://127.0.0.1:8099/`，因此搜索影视、看影视、上传 m3u 看直播与 PC 端体验完全一致。
 
 Windows 防火墙首次弹窗时，仅本机观看可不放行外网。
 
