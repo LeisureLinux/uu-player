@@ -6,7 +6,8 @@
 
 | 平台 | 产物（Rust target triple 命名） | 说明 |
 |------|------|------|
-| Windows 7 x64 | `UU-Player-x86_64-win7-windows-gnu.exe` (+ `.zst`) | nightly `-Z build-std` + mingw-w64，兼容 Win7 SP1 |
+| Windows 7 x64 | `UU-Player-x86_64-win7-windows-gnu.exe` (+ `.zst`) | C `launcher.c` + mingw-w64，WinHTTP，兼容 Win7 SP1 |
+| Windows x64 | `UU-Player-x86_64-pc-windows-msvc.exe` (+ `.zst`) | Rust 版，Win10+ |
 | macOS arm64 | `UU-Player-aarch64-apple-darwin` (+ `.zst`) | Apple Silicon, `macos-15` runner |
 | Linux x86_64 | `UU-Player-x86_64-unknown-linux-musl` (+ `.zst`) | musl 静态链接 |
 | Linux aarch64 | `UU-Player-aarch64-unknown-linux-musl` (+ `.zst`) | musl 静态链接，原生 ARM runner |
