@@ -134,6 +134,11 @@ jobs:
         if: matrix.tool == 'android'
         run: |
           set -euo pipefail
+          # Install current cmdline-tools (runner's preinstalled 9.0 is too old)
+          curl -sSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-12266719_latest.zip
+          mkdir -p "$ANDROID_HOME/cmdline-tools/new"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools/new"
+          mv "$ANDROID_HOME/cmdline-tools/new/cmdline-tools" "$ANDROID_HOME/cmdline-tools/16.0"
           SDKMGR="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
           yes | "$SDKMGR" --licenses >/dev/null || true
           "$SDKMGR" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
