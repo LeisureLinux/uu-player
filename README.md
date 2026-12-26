@@ -29,6 +29,7 @@ Win7 SP1 默认 WinHTTP 最高仅支持 TLS 1.0，部分影视采集站要求 TL
 | `UU-Player-x86_64-win7-windows-gnu.exe.zip` | Windows 7 x64 | **C 编译**，WinHTTP，兼容 Win7 SP1 |
 | `UU-Player-x86_64-pc-windows-msvc.exe.zip` | Windows 10+ x64 | Rust 版 |
 | `UU-Player-aarch64-apple-darwin.zip` | macOS Apple Silicon | Rust 版 |
+| `UU-Player-aarch64-linux-android.apk.zip` | Android arm64-v8a | Rust JNI 本地服务 + WebView，与 PC 同一套 UI/功能 |
 | `UU-Player-x86_64-unknown-linux-musl.zst` | Linux x86_64 | musl 静态链接 |
 | `UU-Player-aarch64-unknown-linux-musl.zst` | Linux aarch64 | musl 静态链接 |
 
@@ -50,6 +51,8 @@ Win7 SP1 默认 WinHTTP 最高仅支持 TLS 1.0，部分影视采集站要求 TL
 
 Windows 双击 `.exe`、macOS 双击可执行文件即可。程序监听 `127.0.0.1:8099` 并自动打开浏览器；桌面环境闲置 180 秒后自动退出（`IPTV_NO_IDLE=1` 可常驻）。若端口已被占用，会直接打开已有页面。
 
+Android 安装 APK 后打开，App 内通过 JNI 启动同一个 Rust 本地服务，再由 WebView 加载 `http://127.0.0.1:8099/`，因此搜索影视、看影视、上传 m3u 看直播与 PC 端体验完全一致。解压 `UU-Player-aarch64-linux-android.apk.zip` 得到 `.apk` 后安装（首次安装需在系统设置中允许「安装未知来源应用」）。
+
 Windows 防火墙首次弹窗时，仅本机观看可不放行外网。
 
 ## 常见播放失败原因
@@ -61,6 +64,8 @@ Windows 防火墙首次弹窗时，仅本机观看可不放行外网。
 
 ## 构建
 
-所有平台由 GitHub Actions 构建（`.github/workflows/build.yml`）：Win7 用 `x86_64-w64-mingw32-gcc` 编译 `win7/launcher.c`，其他平台用 Rust `cargo build --release`。Web 资源只维护 `assets/` 一份，Win7 C 构建通过 `win7/gen_assets.py` 从 `../assets` 生成 `assets.h`。
+所有平台由 GitHub Actions 构建（`.github/workflows/build.yml`）：Win7 用 `x86_64-w64-mingw32-gcc` 编译 `win7/launcher.c`，其他平台用 Rust `cargo build --release`；Android 额外把 Rust 编成 `libuu_player.so`（`aarch64-linux-android`）+ Kotlin WebView 壳，由 Gradle 打成 APK。Web 资源只维护 `assets/` 一份，Win7 C 构建通过 `win7/gen_assets.py` 从 `../assets` 生成 `assets.h`，Rust 侧直接 `include_bytes!`。
+
+Rust 核心逻辑在 `src/lib.rs` / `src/lib_impl.rs`，桌面入口 `src/main.rs` 与 Android JNI 入口 `Java_com_leisurelinux_uuplayer_MainActivity_startServer` 共用同一个 axum router。
 
 原始项目：https://github.com/bocaletto-luca/IPTV-Web-Player (GPLv3)
