@@ -1,29 +1,62 @@
 # UU-Player
 
-轻量 IPTV / 影视 Web 播放器，单文件可执行，内嵌全部 Web 资源，启动本地 HTTP 服务并自动打开浏览器。
+**单二进制、免安装的轻量 IPTV / 影视 Web 播放器** —— 一个可执行文件双击即用，内嵌全部网页资源与默认频道列表，启动本地 HTTP 服务（`127.0.0.1:8099`）并自动打开浏览器。
 
-## 发布产物
+> **Win7 特别支持**：提供由 **C 语言 + WinHTTP** 编译的 64 位 Win7 专用单文件 `UU-Player-x86_64-win7-windows-gnu.exe`，不依赖 Python、PowerShell、.NET、WebView2 或任何第三方运行时。Win7 浏览器推荐 **Firefox 115 ESR**（支持到 2027-03）或 Chrome/Edge 109。
 
-| 平台 | 产物（Rust target triple 命名） | 说明 |
+## ⚠️ Win7 必装：TLS 1.2 支持（KB3140245）
+
+Win7 SP1 默认 WinHTTP 最高仅支持 TLS 1.0，部分影视采集站要求 TLS 1.2；未安装时会出现「502 Bad Gateway」或影视一直转圈。
+
+1. 安装微软官方更新 **Windows6.1-KB3140245-x64.msu**（x64 系统）。
+2. 确认注册表项
+   `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp`
+   的 `DefaultSecureProtocols = 0xA00`（十进制 2560，即启用 TLS 1.2 + TLS 1.3）。
+3. **安装后必须重启电脑才会生效。**
+
+播放器启动时会检测该项，未就绪时在影视栏给出提示，但不会自动安装或强制重启。
+
+## 下载
+
+最新 release：https://github.com/LeisureLinux/uu-player/releases
+
+| 产物 | 平台 | 说明 |
 |------|------|------|
-| Windows 7 x64 | `UU-Player-x86_64-win7-windows-gnu.exe` (+ `.zst`) | C `launcher.c` + mingw-w64，WinHTTP，兼容 Win7 SP1 |
-| Windows x64 | `UU-Player-x86_64-pc-windows-msvc.exe` (+ `.zst`) | Rust 版，Win10+ |
-| macOS arm64 | `UU-Player-aarch64-apple-darwin` (+ `.zst`) | Apple Silicon, `macos-15` runner |
-| Linux x86_64 | `UU-Player-x86_64-unknown-linux-musl` (+ `.zst`) | musl 静态链接 |
-| Linux aarch64 | `UU-Player-aarch64-unknown-linux-musl` (+ `.zst`) | musl 静态链接，原生 ARM runner |
+| `UU-Player-x86_64-win7-windows-gnu.exe.zip` | Windows 7 x64 | **C 编译**，WinHTTP，兼容 Win7 SP1 |
+| `UU-Player-x86_64-pc-windows-msvc.exe.zip` | Windows 10+ x64 | Rust 版 |
+| `UU-Player-aarch64-apple-darwin.zip` | macOS Apple Silicon | Rust 版 |
+| `UU-Player-x86_64-unknown-linux-musl.zst` | Linux x86_64 | musl 静态链接 |
+| `UU-Player-aarch64-unknown-linux-musl.zst` | Linux aarch64 | musl 静态链接 |
+
+文件名遵循 Rust target triple 语义；Linux 用 `.zst` 压缩，其余用 `.zip`。解压后直接运行即可。
+
+## 功能
+
+- **单文件**：网页（HTML/CSS/JS + hls.js）、默认播放列表 `leisurelinux.m3u`、说明文档全部内嵌在可执行文件中，无需解压安装、无需额外文件。
+- **IPTV 直播**：自动加载内置列表；也可粘贴 `.m3u` / `.m3u8` 订阅 URL 追加并去重；收藏置顶、历史列表、频道可用性检测（Win7 C 版使用系统 WinHTTP 校验 m3u8 清单与首个 TS 分片）。
+- **影视点播**：按片名并发查询 7 个公开采集站（Apple CMS v10），同名合并，内置代理 `/api/vod/proxy` 注入 UA/Referer 并改写 m3u8 分片地址，规避防盗链。
+- **快捷键 / 手柄**：`L` 选列表、`↑↓` 选台、`Enter` 播放、`Space` 暂停、`+/-` 音量、`M` 静音、`F` 全屏、`P` 画中画。
+- **色系切换**：右上角圆点切换红 / 橙 / 紫 / 白 / 黑五种色系，自动记住选择。
 
 ## 使用
 
 ```bash
-./UU-Player-Linux-x86_64   # Linux x86_64
+./UU-Player-x86_64-unknown-linux-musl   # Linux x86_64
 ```
 
-双击 Windows `.exe` 或 macOS 可执行文件即可启动。程序监听 `127.0.0.1:8099` 并自动打开浏览器；桌面环境闲置 180 秒后自动退出（设置 `IPTV_NO_IDLE=1` 可常驻）。
+Windows 双击 `.exe`、macOS 双击可执行文件即可。程序监听 `127.0.0.1:8099` 并自动打开浏览器；桌面环境闲置 180 秒后自动退出（`IPTV_NO_IDLE=1` 可常驻）。若端口已被占用，会直接打开已有页面。
+
+Windows 防火墙首次弹窗时，仅本机观看可不放行外网。
+
+## 常见播放失败原因
+
+- 流地址是 `http://` 而页面是 `https://`：浏览器拦截混合内容
+- 直播源未返回 CORS 头：HLS.js 用 XHR 拉取 m3u8 会失败
+- 源站需要鉴权 header / Referer：本播放器不支持配置
+- Win7 浏览器太老：升级到 Firefox 115 ESR
 
 ## 构建
 
-所有平台由 `.github/workflows/build.yml` 在 GitHub Actions 上构建。本地构建：
+所有平台由 GitHub Actions 构建（`.github/workflows/build.yml`）：Win7 用 `x86_64-w64-mingw32-gcc` 编译 `win7/launcher.c`，其他平台用 Rust `cargo build --release`。Web 资源只维护 `assets/` 一份，Win7 C 构建通过 `win7/gen_assets.py` 从 `../assets` 生成 `assets.h`。
 
-```bash
-cargo build --release --target x86_64-unknown-linux-musl
-```
+原始项目：https://github.com/bocaletto-luca/IPTV-Web-Player (GPLv3)
