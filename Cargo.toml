@@ -3,9 +3,20 @@ name = "UU-Player"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+name = "uu_player"
+crate-type = ["staticlib", "rlib"]
+path = "src/lib.rs"
+
 [[bin]]
 name = "UU-Player"
 path = "src/main.rs"
+required-features = ["desktop"]
+
+[features]
+default = ["desktop"]
+desktop = ["dep:open"]
+android = ["dep:jni"]
 
 [dependencies]
 axum = "0.7"
@@ -15,7 +26,8 @@ reqwest = { version = "0.12", features = ["rustls-tls", "hickory-dns"], default-
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
-open = "5"
+open = { version = "5", optional = true }
+jni = { version = "0.21", optional = true }
 
 [profile.release]
 opt-level = 3

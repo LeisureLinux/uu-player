@@ -4,3 +4,6 @@
 win7/assets.h
 win7/launcher.res
 win7/UU-Player.exe
+android/.gradle/
+android/app/jniLibs/
+android/app/build/

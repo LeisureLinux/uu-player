@@ -53,6 +53,13 @@ jobs:
             tool: rust
             artifact: UU-Player-aarch64-unknown-linux-musl
 
+          # Android arm64-v8a APK (Rust JNI server + WebView)
+          - name: android-arm64
+            runner: ubuntu-22.04
+            target: aarch64-linux-android
+            tool: android
+            artifact: UU-Player-aarch64-linux-android.apk
+
     steps:
       - uses: actions/checkout@v4
 
@@ -114,6 +121,39 @@ jobs:
           else
             cp "target/${{ matrix.target }}/release/UU-Player" "dist/${{ matrix.artifact }}"
           fi
+
+      # ---- Android APK build ----
+      - name: Install Android SDK + NDK
+        if: matrix.tool == 'android'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK 27
+        if: matrix.tool == 'android'
+        run: sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build Rust JNI library for Android
+        if: matrix.tool == 'android'
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          set -euo pipefail
+          TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          export RANLIB_aarch64_linux_android="$TOOLCHAIN/llvm-ranlib"
+          cargo build --release --lib --target aarch64-linux-android --no-default-features --features android --locked
+          mkdir -p android/app/jniLibs/arm64-v8a
+          cp target/aarch64-linux-android/release/libuu_player.so android/app/jniLibs/arm64-v8a/
+
+      - name: Build APK
+        if: matrix.tool == 'android'
+        working-directory: android
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "../dist/${{ matrix.artifact }}"
 
       - uses: actions/upload-artifact@v4
         with:
