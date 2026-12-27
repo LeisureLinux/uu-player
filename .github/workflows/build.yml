@@ -32,11 +32,11 @@ jobs:
             tool: rust
             artifact: UU-Player-x86_64-pc-windows-msvc.exe
 
-          # macOS Apple Silicon (arm64)
-          - name: macos-arm64
+          # macOS Apple Silicon (arm64) + iOS/iPadOS unsigned IPA (same runner)
+          - name: macos-and-ios
             runner: macos-15
             target: aarch64-apple-darwin
-            tool: rust
+            tool: macos
             artifact: UU-Player-aarch64-apple-darwin
 
           # Linux x86_64 static (musl)
@@ -60,12 +60,6 @@ jobs:
             tool: android
             artifact: UU-Player-aarch64-linux-android.apk
 
-          # iOS / iPadOS arm64 unsigned IPA (Rust staticlib + WKWebView)
-          - name: ios-arm64
-            runner: macos-15
-            target: aarch64-apple-ios
-            tool: ios
-            artifact: UU-Player-aarch64-apple-ios.ipa
 
     steps:
       - uses: actions/checkout@v4
@@ -90,11 +84,11 @@ jobs:
 
       # ---- Rust builds ----
       - name: Install Rust toolchain
-        if: matrix.tool == 'rust' || matrix.tool == 'android' || matrix.tool == 'ios'
+        if: matrix.tool == 'rust' || matrix.tool == 'android' || matrix.tool == 'macos'
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.target }}${{ matrix.tool == 'macos' && ',aarch64-apple-ios' || '' }}
 
       - name: Install musl tools (Linux x86_64)
         if: matrix.target == 'x86_64-unknown-linux-musl'
@@ -108,17 +102,17 @@ jobs:
           sudo ln -sf aarch64-linux-gnu-gcc /usr/bin/aarch64-linux-musl-gcc
 
       - name: Cache cargo
-        if: matrix.tool == 'rust'
+        if: matrix.tool == 'rust' || matrix.tool == 'macos'
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
 
       - name: Build Rust
-        if: matrix.tool == 'rust'
+        if: matrix.tool == 'rust' || matrix.tool == 'macos'
         run: cargo build --release --target ${{ matrix.target }} --locked
 
       - name: Prepare Rust artifact
-        if: matrix.tool == 'rust'
+        if: matrix.tool == 'rust' || matrix.tool == 'macos'
         shell: bash
         run: |
           set -euo pipefail
@@ -175,13 +169,13 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "../dist/${{ matrix.artifact }}"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "../dist/${{ matrix.artifact }}"
 
-      # ---- iOS / iPadOS unsigned IPA build ----
+      # ---- iOS / iPadOS unsigned IPA build (same macOS runner) ----
       - name: Build Rust staticlib for iOS
-        if: matrix.tool == 'ios'
+        if: matrix.tool == 'macos'
         run: cargo build --release --lib --target aarch64-apple-ios --no-default-features --features ios --locked
 
       - name: Build unsigned IPA
-        if: matrix.tool == 'ios'
+        if: matrix.tool == 'macos'
         run: |
           set -euo pipefail
           brew install xcodegen
