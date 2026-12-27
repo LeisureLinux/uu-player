@@ -21,8 +21,6 @@ targets:
           - build
       - path: Bridging.h
         type: file
-      - path: ../target/aarch64-apple-ios/release/libuu_player.a
-        type: file
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.leisurelinux.uuplayer
@@ -30,7 +28,7 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Bridging.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../target/aarch64-apple-ios/release"
         LIBRARY_SEARCH_PATHS: "$(SRCROOT)/../target/aarch64-apple-ios/release"
-        OTHER_LDFLAGS: ["-lc++", "-lz", "-framework Security", "-framework Foundation"]
+        OTHER_LDFLAGS: ["$(SRCROOT)/../target/aarch64-apple-ios/release/libuu_player.a", "-lc++", "-lz", "-framework Security", "-framework Foundation"]
         CODE_SIGN_STYLE: Manual
         CODE_SIGNING_ALLOWED: NO
         DEVELOPMENT_TEAM: ""
