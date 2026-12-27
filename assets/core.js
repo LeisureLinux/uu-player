@@ -21,6 +21,7 @@
     const vodPanel = document.getElementById("vodPanel");
     const vodSearchInput = document.getElementById("vodSearchInput");
     const vodSearchBtn = document.getElementById("vodSearchBtn");
+    const vodClearBtn = document.getElementById("vodClearBtn");
     const vodStatus = document.getElementById("vodStatus");
     const vodResults = document.getElementById("vodResults");
     const vodDetail = document.getElementById("vodDetail");
@@ -93,7 +94,8 @@
       return list.slice().sort(function(a, b) {
         const ra = healthRank(a.url), rb = healthRank(b.url);
         if (ra !== rb) return ra - rb;
-        return a.name.localeCompare(b.name, "zh-CN");
+        const na = String(a.name || ""), nb = String(b.name || "");
+        try { return na.localeCompare(nb, "zh-CN"); } catch (e) { return na < nb ? -1 : (na > nb ? 1 : 0); }
       });
     }
 
@@ -1076,3 +1078,13 @@
     vodSearchInput.addEventListener("keydown", function(e) {
       if (e.key === "Enter") { e.preventDefault(); vodSearch(); }
     });
+    function updateVodClear() { vodClearBtn.hidden = !vodSearchInput.value; }
+    vodSearchInput.addEventListener("input", updateVodClear);
+    vodClearBtn.addEventListener("click", function() {
+      vodSearchInput.value = "";
+      updateVodClear();
+      vodStatus.textContent = "";
+      vodResults.innerHTML = "";
+      vodSearchInput.focus();
+    });
+    updateVodClear();

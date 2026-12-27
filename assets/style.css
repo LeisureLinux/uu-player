@@ -396,6 +396,7 @@
           min-height: 0;
           padding: 8px 10px;
        }
+       #channelsContainer { flex: 1 1 auto; min-height: 120px; overflow-y: auto; }
 
        /* 触控目标统一放大到 36px 以上 */
        .tab-bar { gap: 6px; margin-bottom: 8px; }
@@ -437,7 +438,9 @@
 
        /* 影视卡片 / 选集按钮 */
        .vod-search-bar { gap: 6px; }
+       .vod-search-bar .search-input-wrap { flex: 1 1 auto; min-width: 0; }
        .vod-search-bar .organize-search { flex: 1 1 auto; min-width: 0; }
+       .search-clear-btn { width: 28px; height: 28px; line-height: 26px; font-size: 1.2rem; right: 4px; }
        .vod-search-bar .organize-btn { flex: 0 0 auto; padding: 8px 16px; }
        .vod-card { padding: 8px; gap: 10px; }
        .vod-poster { width: 56px; height: 80px; }
@@ -514,7 +517,27 @@
        display: flex;
        gap: 4px;
     }
-    .vod-search-bar .organize-search { flex: 1 1 auto; }
+    .search-input-wrap { flex: 1 1 auto; min-width: 0; position: relative; display: flex; align-items: center; }
+    .search-input-wrap .organize-search { flex: 1 1 auto; width: 100%; padding-right: 30px; }
+    .search-clear-btn {
+       position: absolute;
+       right: 4px;
+       top: 50%;
+       transform: translateY(-50%);
+       width: 24px;
+       height: 24px;
+       padding: 0;
+       border: none;
+       border-radius: 50%;
+       background: rgba(120,120,120,0.35);
+       color: var(--theme-text, #eee);
+       font-size: 1.05rem;
+       line-height: 22px;
+       text-align: center;
+       cursor: pointer;
+    }
+    .search-clear-btn[hidden] { display: none; }
+    .search-clear-btn:hover { background: rgba(160,160,160,0.55); }
     .vod-status {
        flex: none;
        font-size: 0.72rem;

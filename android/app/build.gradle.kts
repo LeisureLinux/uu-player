@@ -11,16 +11,26 @@ android {
         applicationId = "com.leisurelinux.uuplayer"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "26.1227.02"
+        versionCode = 2
+        versionName = "26.1227.03"
         ndk {
             abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("uu-release.jks")
+            storePassword = "uuplayer2026"
+            keyAlias = "uuplayer"
+            keyPassword = "uuplayer2026"
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
