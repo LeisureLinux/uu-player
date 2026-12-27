@@ -17,11 +17,11 @@ targets:
       - path: Bridging.h
         type: file
       - path: Assets.xcassets
-        type: folder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.leisurelinux.uuplayer
         INFOPLIST_FILE: Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: Bridging.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../target/aarch64-apple-ios/release"
         LIBRARY_SEARCH_PATHS: "$(SRCROOT)/../target/aarch64-apple-ios/release"
