@@ -46,6 +46,29 @@ pub async fn serve_forever() -> std::io::Result<()> {
     axum::serve(listener, router()).await
 }
 
+#[cfg(target_os = "ios")]
+#[no_mangle]
+pub extern "C" fn uu_player_start_server() {
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    STARTED.call_once(|| {
+        std::thread::spawn(|| {
+            let rt = match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt,
+                Err(e) => {
+                    eprintln!("UU-Player tokio runtime error: {}", e);
+                    return;
+                }
+            };
+            if let Err(e) = rt.block_on(serve_forever()) {
+                eprintln!("UU-Player server error: {}", e);
+            }
+        });
+    });
+}
+
 #[cfg(target_os = "android")]
 #[no_mangle]
 pub extern "system" fn Java_com_leisurelinux_uuplayer_MainActivity_startServer(

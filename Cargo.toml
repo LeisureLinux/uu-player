@@ -17,6 +17,7 @@ required-features = ["desktop"]
 default = ["desktop"]
 desktop = ["dep:open"]
 android = ["dep:jni"]
+ios = []
 
 [dependencies]
 axum = "0.7"

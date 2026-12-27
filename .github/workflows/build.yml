@@ -60,6 +60,13 @@ jobs:
             tool: android
             artifact: UU-Player-aarch64-linux-android.apk
 
+          # iOS / iPadOS arm64 unsigned IPA (Rust staticlib + WKWebView)
+          - name: ios-arm64
+            runner: macos-15
+            target: aarch64-apple-ios
+            tool: ios
+            artifact: UU-Player-aarch64-apple-ios.ipa
+
     steps:
       - uses: actions/checkout@v4
 
@@ -83,7 +90,7 @@ jobs:
 
       # ---- Rust builds ----
       - name: Install Rust toolchain
-        if: matrix.tool == 'rust' || matrix.tool == 'android'
+        if: matrix.tool == 'rust' || matrix.tool == 'android' || matrix.tool == 'ios'
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
@@ -168,6 +175,27 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "../dist/${{ matrix.artifact }}"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "../dist/${{ matrix.artifact }}"
 
+      # ---- iOS / iPadOS unsigned IPA build ----
+      - name: Build Rust staticlib for iOS
+        if: matrix.tool == 'ios'
+        run: cargo build --release --lib --target aarch64-apple-ios --no-default-features --features ios --locked
+
+      - name: Build unsigned IPA
+        if: matrix.tool == 'ios'
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild build -project UU-Player.xcodeproj -scheme UU-Player \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p ../dist Payload
+          cp -R build/Build/Products/Release-iphoneos/UU-Player.app Payload/
+          (cd .. && zip -qry "dist/${{ matrix.artifact }}" ios/Payload)
+          ls -lh "../dist/${{ matrix.artifact }}"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
@@ -194,6 +222,8 @@ jobs:
             base="$(basename "$f")"
             if [[ "$base" == *unknown-linux-musl ]]; then
               zstd -q -f -19 "$f" -o "out/${base}.zst"
+            elif [[ "$base" == *.ipa || "$base" == *.zip ]]; then
+              cp "$f" "out/$base"
             else
               zip -q -9 -j "out/${base}.zip" "$f"
             fi
