@@ -13,8 +13,13 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: ios
-      - path: ios/Bridging.h
+      - path: .
+        excludes:
+          - project.yml
+          - Info.plist
+          - "*.xcodeproj"
+          - build
+      - path: Bridging.h
         type: file
         settings:
           ATTRIBUTES: [Public]
