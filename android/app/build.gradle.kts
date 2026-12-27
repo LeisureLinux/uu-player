@@ -11,8 +11,8 @@ android {
         applicationId = "com.leisurelinux.uuplayer"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "26.1227.03"
+        versionCode = 3
+        versionName = "26.1227.04"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
