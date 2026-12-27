@@ -206,7 +206,10 @@
       let done = 0, okCount = 0, deadCount = 0, unknownCount = 0;
       const pending = targets.slice();
       const CONCURRENCY = probeMode === "backend" ? 4 : 2;
-      const modeTag = probeMode === "backend" ? "WinHTTP 精确检测" : "浏览器检测（受限）";
+      const isWin7 = /Windows NT 6\.1/i.test(navigator.userAgent || "");
+      const modeTag = probeMode === "backend"
+        ? (isWin7 ? "WinHTTP 精确检测" : "服务端精确检测")
+        : "浏览器检测（受限）";
       probeStatus.textContent = modeTag + " 0/" + targets.length;
 
       async function worker() {
