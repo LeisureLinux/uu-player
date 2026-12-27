@@ -19,6 +19,11 @@ targets:
           - Info.plist
           - "*.xcodeproj"
           - build
+          - gen_icons.py
+          - AppDelegate.swift
+          - Bridging.h
+      - path: Assets.xcassets
+        type: folder
       - path: Bridging.h
         type: file
     settings:

@@ -180,6 +180,7 @@ jobs:
           set -euo pipefail
           brew install xcodegen
           cd ios
+          python3 gen_icons.py
           xcodegen generate
           xcodebuild build -project UU-Player.xcodeproj -scheme UU-Player \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \

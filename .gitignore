@@ -8,3 +8,5 @@ android/.gradle/
 android/app/jniLibs/
 android/app/build/
 android/app/src/main/res/mipmap-*/
+ios/Assets.xcassets/AppIcon.appiconset/*.png
+ios/Assets.xcassets/AppIcon.appiconset/Contents.json

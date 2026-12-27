@@ -35,6 +35,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         config.preferences.javaScriptEnabled = true
         config.mediaTypesRequiringUserActionForPlayback = []
+        config.allowsInlineMediaPlayback = true
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -43,7 +44,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
         webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
         NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),

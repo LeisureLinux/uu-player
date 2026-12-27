@@ -474,23 +474,26 @@
        body.vod-playing .player-container video { object-fit: contain; }
     }
 
-    /* 手机横屏：只保留视频窗口，隐藏一切菜单与工具栏，全屏播放 */
-    @media (orientation: landscape) and (max-height: 500px) and (max-width: 900px) {
-       header,
-       .channel-list,
-       .file-input,
-       footer,
-       .spinner-overlay { display: none !important; }
-       body { height: 100dvh; overflow: hidden; }
-       .main-container { display: block; height: 100dvh; }
-       .player-container {
-          width: 100vw;
-          height: 100dvh;
-          max-height: none;
-          aspect-ratio: auto;
-       }
-       .player-container video { width: 100%; height: 100%; object-fit: contain; }
+    /* 手机/平板横屏：只保留视频窗口，隐藏一切菜单与工具栏，全屏播放 */
+    body.landscape-fullscreen header,
+    body.landscape-fullscreen .channel-list,
+    body.landscape-fullscreen .file-input,
+    body.landscape-fullscreen footer,
+    body.landscape-fullscreen .spinner-overlay { display: none !important; }
+    body.landscape-fullscreen {
+       height: 100vh;
+       height: 100dvh;
+       overflow: hidden;
     }
+    body.landscape-fullscreen .main-container { display: block; height: 100%; }
+    body.landscape-fullscreen .player-container {
+       width: 100vw;
+       height: 100vh;
+       height: 100dvh;
+       max-height: none;
+       aspect-ratio: auto;
+    }
+    body.landscape-fullscreen .player-container video { width: 100%; height: 100%; object-fit: contain; }
     /* ===== 影视（VOD）面板 ===== */
     .tab-bar {
        flex: none;

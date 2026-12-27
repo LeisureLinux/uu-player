@@ -1091,3 +1091,16 @@
       vodSearchInput.focus();
     });
     updateVodClear();
+
+    // 移动端横屏：只显示视频窗口，隐藏所有菜单与工具栏；转回竖屏自动恢复
+    (function setupLandscapeFullscreen() {
+      function update() {
+        const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+        const landscape = window.innerWidth > window.innerHeight;
+        const small = Math.min(window.innerWidth, window.innerHeight) <= 820;
+        document.body.classList.toggle("landscape-fullscreen", isTouch && small && landscape);
+      }
+      window.addEventListener("resize", update);
+      window.addEventListener("orientationchange", function() { setTimeout(update, 120); });
+      update();
+    })();
