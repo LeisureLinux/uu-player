@@ -30,6 +30,7 @@ Win7 SP1 默认 WinHTTP 最高仅支持 TLS 1.0，部分影视采集站要求 TL
 | `UU-Player-x86_64-pc-windows-msvc.exe.zip` | Windows 10+ x64 | Rust 版 |
 | `UU-Player-aarch64-apple-darwin.zip` | macOS Apple Silicon | Rust 版 |
 | `UU-Player-aarch64-linux-android.apk.zip` | Android arm64-v8a | Rust JNI 本地服务 + WebView，与 PC 同一套 UI/功能 |
+| `UU-Player-aarch64-apple-ios.ipa` | iOS / iPadOS arm64 | unsigned IPA，Rust staticlib + WKWebView，可用 Sideloadly/AltStore 侧载 |
 | `UU-Player-x86_64-unknown-linux-musl.zst` | Linux x86_64 | musl 静态链接 |
 | `UU-Player-aarch64-unknown-linux-musl.zst` | Linux aarch64 | musl 静态链接 |
 
