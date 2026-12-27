@@ -186,6 +186,7 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          test -x build/Build/Products/Release-iphoneos/UU-Player.app/UU-Player
           mkdir -p ../dist Payload
           cp -R build/Build/Products/Release-iphoneos/UU-Player.app Payload/
           # SideStore/Sideloadly match the IPA filename (without .ipa) against CFBundleIdentifier

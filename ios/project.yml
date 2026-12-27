@@ -13,19 +13,11 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: .
-        excludes:
-          - project.yml
-          - Info.plist
-          - "*.xcodeproj"
-          - build
-          - gen_icons.py
-          - AppDelegate.swift
-          - Bridging.h
-      - path: Assets.xcassets
-        type: folder
+      - path: AppDelegate.swift
       - path: Bridging.h
         type: file
+      - path: Assets.xcassets
+        type: folder
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.leisurelinux.uuplayer
