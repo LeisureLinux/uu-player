@@ -10,3 +10,8 @@ android/app/build/
 android/app/src/main/res/mipmap-*/
 ios/Assets.xcassets/AppIcon.appiconset/*.png
 ios/Assets.xcassets/AppIcon.appiconset/Contents.json
+
+# Security: Never commit keystore files or passwords
+*.jks
+*.keystore
+keystore.properties

@@ -21,9 +21,12 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("uu-release.jks")
-            storePassword = "uuplayer2026"
+            // Load passwords from environment variables or Gradle properties
+            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: 
+                          project.findProperty("KEYSTORE_PASSWORD") as String? ?: ""
             keyAlias = "uuplayer"
-            keyPassword = "uuplayer2026"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD") ?: 
+                         project.findProperty("KEYSTORE_PASSWORD") as String? ?: ""
         }
     }
 
