@@ -157,9 +157,28 @@ jobs:
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp target/aarch64-linux-android/release/libuu_player.so android/app/src/main/jniLibs/arm64-v8a/
 
+      - name: Restore keystore from secret
+        if: matrix.tool == 'android'
+        env:
+          KEYSTORE_PASSWORD: *** secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Recreate keystore from password (since .jks is not in git)
+          cd android/app
+          keytool -genkeypair -v \
+            -keystore uu-release.jks \
+            -alias uuplayer \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=UU Player, OU=Development, O=LeisureLinux, L=Shanghai, ST=Shanghai, C=CN"
+          ls -lh uu-release.jks
+
       - name: Build APK
         if: matrix.tool == 'android'
         working-directory: android
+        env:
+          KEYSTORE_PASSWORD: *** secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           python3 gen_icons.py
