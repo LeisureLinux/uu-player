@@ -160,7 +160,7 @@ jobs:
       - name: Restore keystore from secret
         if: matrix.tool == 'android'
         env:
-          KEYSTORE_PASSWORD: *** secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           # Recreate keystore from password (since .jks is not in git)
@@ -178,7 +178,7 @@ jobs:
         if: matrix.tool == 'android'
         working-directory: android
         env:
-          KEYSTORE_PASSWORD: *** secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           python3 gen_icons.py
