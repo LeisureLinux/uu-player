@@ -36,10 +36,8 @@
         <span>频道列表</span>
         <button type="button" id="quitBtn" class="quit-btn" title="退出播放器并关闭后台进程">✕</button>
       </div>
-      <div class="organize-bar">
+      <div class="organize-bar organize-bar-top">
         <input type="text" id="channelSearch" class="organize-search" placeholder="搜索频道名...">
-        <button type="button" id="probeBtn" class="organize-btn">检测可用性</button>
-        <button type="button" id="stopProbeBtn" class="organize-btn" hidden>停止</button>
         <select id="filterSelect" class="organize-select" title="筛选频道">
           <option value="all">全部</option>
           <option value="ok">仅可播</option>
@@ -47,14 +45,18 @@
           <option value="dead">仅失效</option>
           <option value="fav">仅收藏</option>
         </select>
-        <button type="button" id="clearHealthBtn" class="organize-btn" title="清除检测结果">清状态</button>
-        <label class="autoplay-toggle" title="启动时自动播放上次观看的频道">
-          <input type="checkbox" id="autoPlayToggle"> 自动播放上次频道
-        </label>
       </div>
       <div class="probe-status" id="probeStatus"></div>
       <div id="channelsContainer">
         <!-- 频道由脚本动态生成 -->
+      </div>
+      <div class="organize-bar organize-bar-bottom">
+        <button type="button" id="probeBtn" class="organize-btn">检测可用性</button>
+        <button type="button" id="stopProbeBtn" class="organize-btn" hidden>停止</button>
+        <button type="button" id="clearHealthBtn" class="organize-btn" title="清除检测结果">清状态</button>
+        <label class="autoplay-toggle" title="启动时自动播放上次观看的频道">
+          <input type="checkbox" id="autoPlayToggle"> 自动播放上次频道
+        </label>
       </div>
       <div class="playlist-history">
         <div class="history-title">历史播放列表（最多 10 个）</div>

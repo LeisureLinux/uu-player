@@ -144,6 +144,12 @@
        align-items: center;
        margin-bottom: 6px;
     }
+    /* 桌面端：底部工具栏样式 */
+    .organize-bar-bottom {
+       margin-top: 8px;
+       padding-top: 8px;
+       border-top: 1px solid #333;
+    }
     .organize-search, .organize-select {
        background: #161616;
        color: #eee;
@@ -423,6 +429,17 @@
           font-size: 0.86rem;
           border-radius: 6px;
           flex: 1 1 100%;
+          min-width: 0;
+       }
+       /* 移动端：底部工具栏（检测可用性、清状态等） */
+       .organize-bar-bottom {
+          margin-top: 8px;
+          padding-top: 8px;
+          border-top: 1px solid #333;
+       }
+       .organize-bar-bottom .organize-btn,
+       .organize-bar-bottom .autoplay-toggle {
+          flex: 1 1 calc(50% - 3px);
           min-width: 0;
        }
        .file-label {
