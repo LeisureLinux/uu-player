@@ -29,6 +29,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
         view.backgroundColor = .black
 
         let config = WKWebViewConfiguration()
+        // 使用持久化的 WebsiteDataStore，确保 localStorage（播放进度/收藏/历史）在重启 App 后保留
+        config.websiteDataStore = .default()
         let prefs = WKWebpagePreferences()
         prefs.allowsContentJavaScript = true
         config.defaultWebpagePreferences = prefs
@@ -62,6 +64,15 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
             DispatchQueue.main.async {
                 self.webView.load(URLRequest(url: URL(string: "http://127.0.0.1:8099/")!))
             }
+        }
+
+        // App 进入后台时主动触发 pagehide，让 WKWebView 把播放进度写入 localStorage
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.webView.evaluateJavaScript("window.dispatchEvent(new Event('pagehide'));") { _, _ in }
         }
     }
 

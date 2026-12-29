@@ -496,6 +496,82 @@ fn resolve_url(base: &str, rel: &str) -> String {
     format!("{}{}", dir, rel)
 }
 
+/// 标题归一化：去掉标点/空白、全角转半角、转小写，用于相似度比较与去重
+fn norm_title(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .map(|c| {
+            let code = c as u32;
+            if (0xFF10..=0xFF19).contains(&code) {
+                char::from_digit(code - 0xFF10, 10).unwrap_or(c)
+            } else if (0xFF21..=0xFF3A).contains(&code) {
+                char::from_u32(code - 0xFF21 + 'a' as u32).unwrap_or(c)
+            } else if (0xFF41..=0xFF5A).contains(&code) {
+                char::from_u32(code - 0xFF41 + 'a' as u32).unwrap_or(c)
+            } else {
+                c.to_ascii_lowercase()
+            }
+        })
+        .collect()
+}
+
+/// 去掉查询词尾部的数字/年份/罗马数字，得到核心片名
+/// 例："流浪地球2" -> "流浪地球", "赛博朋克2077" -> "赛博朋克"
+fn core_query(q: &str) -> &str {
+    let trimmed = q.trim_end_matches(|c: char| c.is_ascii_digit() || c == 'Ⅱ' || c == 'Ⅲ' || c == 'Ⅳ');
+    if trimmed.len() >= 2 { trimmed } else { q }
+}
+
+/// 搜索相关性评分：0 表示不相关（会被过滤掉），分数越高越贴合关键字
+fn vod_relevance(name: &str, wd: &str) -> u32 {
+    let n = norm_title(name);
+    let q = norm_title(wd);
+    if n.is_empty() || q.is_empty() {
+        return 0;
+    }
+    let penalty = |extra: usize| -> u32 { 1000_u32.saturating_sub(extra.min(500) as u32) };
+    if n == q {
+        return 10000;
+    }
+    if n.starts_with(&q) {
+        return 9000 + penalty(n.len() - q.len());
+    }
+    if n.contains(&q) {
+        return 8000 + penalty(n.len() - q.len());
+    }
+    // 查询词包含片名（如搜 "流浪地球2" 返回 "流浪地球"）：相关但不是首选
+    if q.contains(&n) && n.len() >= 2 {
+        return 2000 + penalty(q.len() - n.len());
+    }
+    // 核心片名命中（如 "流浪地球2" 的核心 "流浪地球"）
+    let core = norm_title(core_query(wd));
+    if !core.is_empty() && core != q && n.contains(&core) {
+        let has_num = q.strip_prefix(&core)
+            .map(|tail| !tail.is_empty() && n.contains(tail))
+            .unwrap_or(false);
+        return if has_num { 6000 } else { 1500 } + penalty(n.len().saturating_sub(core.len()));
+    }
+    // 其它情况：要求至少 2 字连续重合且覆盖查询词一半以上，否则判为无关
+    let q_chars: Vec<char> = q.chars().collect();
+    let n_chars: Vec<char> = n.chars().collect();
+    let mut best = 0usize;
+    for i in 0..q_chars.len() {
+        for j in 0..n_chars.len() {
+            let mut k = 0;
+            while i + k < q_chars.len() && j + k < n_chars.len() && q_chars[i + k] == n_chars[j + k] {
+                k += 1;
+            }
+            if k > best {
+                best = k;
+            }
+        }
+    }
+    if best >= 2 && best * 2 >= q_chars.len() {
+        return 500 + best as u32 * 10;
+    }
+    0
+}
+
 /// 解析 Apple CMS v10 搜索/详情返回，抽出可播的 m3u8 源与剧集
 fn parse_maccms(body: &str, site: &str) -> Result<Vec<VodItem>, String> {
     let v: serde_json::Value =
@@ -689,8 +765,17 @@ pub(crate) async fn vod_search_handler(
                         error: String::new(),
                     });
                     for it in list {
-                        match items.get_mut(&it.name) {
+                        if vod_relevance(&it.name, &wd) == 0 {
+                            continue;
+                        }
+                        // 用归一化片名做聚合键：合并 "流浪地球2" 与 "流浪地球2(2023)" 等变体
+                        let key = norm_title(&it.name);
+                        match items.get_mut(&key) {
                             Some(ex) => {
+                                // 显示更贴合关键字的标题
+                                if vod_relevance(&it.name, &wd) > vod_relevance(&ex.name, &wd) {
+                                    ex.name = it.name.clone();
+                                }
                                 if ex.pic.is_empty() {
                                     ex.pic = it.pic.clone();
                                 }
@@ -711,7 +796,7 @@ pub(crate) async fn vod_search_handler(
                                 }
                             }
                             None => {
-                                items.insert(it.name.clone(), it);
+                                items.insert(key, it);
                             }
                         }
                     }
@@ -735,11 +820,13 @@ pub(crate) async fn vod_search_handler(
     }
 
     let mut list: Vec<VodItem> = items.into_values().collect();
+    // 先按标题与关键字的相关性排序，再按来源数量、年份排序
     list.sort_by(|a, b| {
-        let ea = (a.name == wd) as u8;
-        let eb = (b.name == wd) as u8;
-        eb.cmp(&ea)
+        let ra = vod_relevance(&a.name, &wd);
+        let rb = vod_relevance(&b.name, &wd);
+        rb.cmp(&ra)
             .then(b.sources.len().cmp(&a.sources.len()))
+            .then(b.year.cmp(&a.year))
             .then(a.name.cmp(&b.name))
     });
     list.truncate(VOD_MAX_ITEMS);
@@ -926,4 +1013,39 @@ pub(crate) async fn vod_proxy_handler(
         .header(header::CONTENT_TYPE, out_ct)
         .body(axum::body::Body::from(body))
         .unwrap_or_else(|_| (StatusCode::INTERNAL_SERVER_ERROR, "build error").into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{core_query, norm_title, vod_relevance};
+
+    #[test]
+    fn vod_relevance_ranks_exact_and_relevant_first() {
+        let wd = "流浪地球2";
+        let cases = [
+            ("流浪地球2", 10000),
+            ("流浪地球2(2023)", 9000),
+            ("流浪地球2 电影", 9000),
+            ("流浪地球", 2000),
+            ("流浪地球3", 1500),
+            ("地球最后三日", 0),
+            ("流浪的地球人", 0),
+            ("星际穿越", 0),
+        ];
+        for (name, expected) in cases {
+            let s = vod_relevance(name, wd);
+            assert!(s >= expected, "{} got {} (< {})", name, s, expected);
+        }
+        assert!(vod_relevance("流浪地球2", wd) > vod_relevance("流浪地球", wd));
+        assert!(vod_relevance("流浪地球", wd) > vod_relevance("流浪地球3", wd));
+        assert!(vod_relevance("流浪地球3", wd) > vod_relevance("地球最后三日", wd));
+    }
+
+    #[test]
+    fn norm_title_and_core_query() {
+        assert_eq!(norm_title("流浪地球2（2023）"), norm_title("流浪地球 2 2023"));
+        assert_eq!(norm_title("ＡＢＣ１２３"), "abc123");
+        assert_eq!(core_query("流浪地球2"), "流浪地球");
+        assert_eq!(core_query("赛博朋克2077"), "赛博朋克");
+    }
 }

@@ -15,3 +15,5 @@ ios/Assets.xcassets/AppIcon.appiconset/Contents.json
 *.jks
 *.keystore
 keystore.properties
+KEYSTORE_CREDENTIALS.txt
+*CREDENTIALS*.txt
