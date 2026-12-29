@@ -101,6 +101,7 @@
 
 
     quitBtn.addEventListener("click", function() {
+      if (isVodPlay) rememberVodProgress(video.currentSrc || video.src, video.currentTime, video.duration);
       if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
       probing = false;
       try { video.pause(); video.removeAttribute("src"); } catch (e) {}
@@ -208,7 +209,7 @@
       const CONCURRENCY = probeMode === "backend" ? 4 : 2;
       const isWin7 = /Windows NT 6\.1/i.test(navigator.userAgent || "");
       const modeTag = probeMode === "backend"
-        ? (isWin7 ? "WinHTTP 精确检测" : "服务端精确检测")
+        ? (isWin7 ? "WinHTTP 精确检测" : "本机精确检测")
         : "浏览器检测（受限）";
       probeStatus.textContent = modeTag + " 0/" + targets.length;
 
@@ -389,8 +390,22 @@
       showSpinner(true);
       // 影视点播时视频铺满播放器区域；切回直播频道时恢复完整画面居中
       document.body.classList.toggle("vod-playing", isVodPlay);
-      if (!isVodPlay) renderChannels();
-      
+      if (!isVodPlay) { vodResumeTarget = null; renderChannels(); }
+
+      // 有续播记录时，等元数据就绪后跳到上次的进度
+      const resumeAt = isVodPlay ? vodResumeTarget : null;
+      vodResumeTarget = null;
+      const applyResume = function() {
+        if (!resumeAt) return;
+        try {
+          if (video.duration && resumeAt < video.duration - 10) {
+            video.currentTime = resumeAt;
+            console.log("影视续播：从 " + Math.floor(resumeAt) + " 秒开始");
+          }
+        } catch (e) {}
+      };
+      if (resumeAt) video.addEventListener("loadedmetadata", applyResume, { once: true });
+
       if (hls) {
         hls.destroy();
         hls = null;
@@ -798,13 +813,18 @@
     let vodPreferredSource = "";   // 最近一次播放的「源名·线路」，用于把该来源排最顶
     const livePanels = [
       channelListTitle,
-      document.querySelector(".organize-bar"),
+      ...document.querySelectorAll(".organize-bar"),
       probeStatus,
       channelsContainer,
       document.querySelector(".playlist-history")
     ].filter(Boolean);
 
     function switchTab(tab) {
+      if (activeTab === "vod" && tab === "live" && isVodPlay) {
+        rememberVodProgress(video.currentSrc || video.src, video.currentTime, video.duration);
+        isVodPlay = false;
+        vodPlaying = null;
+      }
       activeTab = tab;
       const isVod = tab === "vod";
       livePanels.forEach(function(el) { el.style.display = isVod ? "none" : ""; });
@@ -931,7 +951,10 @@
           vodPlaying = { url: r.url, site: r.site || "", from: r.from || "" };
           vodPreferredSource = sourceKey(r);
           isVodPlay = true;
-          playChannel("/api/vod/proxy?url=" + encodeURIComponent(r.url));
+          const proxyUrl = "/api/vod/proxy?url=" + encodeURIComponent(r.url);
+          const resumeAt = getVodResumeTime(proxyUrl);
+          vodResumeTarget = resumeAt > 0 ? resumeAt : null;
+          playChannel(proxyUrl);
           vodStatus.textContent = "正在播放：" + r.name + (r.ep ? " " + r.ep : "");
           // 重新渲染详情，让当前播放高亮生效
           if (vodDetail && !vodDetail.hidden && vodDetailItem) showVodDetail(vodDetailItem);
@@ -1055,13 +1078,80 @@
     }
 
     let isVodPlay = false;
+    let vodResumeTarget = null;   // 续播的目标进度（秒），仅在播放 VOD 时生效
+    const VOD_PROGRESS_KEY = "uuPlayerVodProgress";
+    const VOD_PROGRESS_MAX = 50;
+
+    function loadVodProgress() {
+      try {
+        const raw = localStorage.getItem(VOD_PROGRESS_KEY);
+        const obj = raw ? JSON.parse(raw) : null;
+        return obj && typeof obj === "object" ? obj : {};
+      } catch (e) { return {}; }
+    }
+    function saveVodProgress(map) {
+      try { localStorage.setItem(VOD_PROGRESS_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+    function vodProgressKey(url) {
+      // 去掉 /api/vod/proxy?url=... 外壳，以真实片源地址作为进度键
+      const prefix = "/api/vod/proxy?url=";
+      if (url && url.indexOf(prefix) === 0) {
+        try { return decodeURIComponent(url.slice(prefix.length)); } catch (e) {}
+      }
+      return url || "";
+    }
+    function getVodResumeTime(url) {
+      const map = loadVodProgress();
+      const p = map[vodProgressKey(url)];
+      return p && typeof p.time === "number" && p.time > 1 ? p.time : 0;
+    }
+    function rememberVodProgress(url, time, duration) {
+      if (!isVodPlay || !url || !time || !duration || !isFinite(time) || !isFinite(duration)) return;
+      if (duration < 10) return;
+      // 看完（只剩 10 秒或已到末尾）则清除记录，下次从头播放
+      if (time >= duration - 10 || time / duration > 0.98) {
+        const map = loadVodProgress();
+        delete map[vodProgressKey(url)];
+        saveVodProgress(map);
+        return;
+      }
+      const key = vodProgressKey(url);
+      const map = loadVodProgress();
+      map[key] = { time: Math.floor(time), duration: Math.floor(duration), at: Date.now() };
+      const keys = Object.keys(map);
+      if (keys.length > VOD_PROGRESS_MAX) {
+        keys.sort(function(a, b) { return (map[a].at || 0) - (map[b].at || 0); });
+        keys.slice(0, keys.length - VOD_PROGRESS_MAX).forEach(function(k) { delete map[k]; });
+      }
+      saveVodProgress(map);
+    }
+
+    // 定时保存播放进度（每 5 秒一次，并在暂停/切换/退出时补存）
+    setInterval(function() {
+      if (isVodPlay && !video.paused && video.currentTime > 0) {
+        rememberVodProgress(video.currentSrc || video.src, video.currentTime, video.duration);
+      }
+    }, 5000);
+    video.addEventListener("pause", function() {
+      if (isVodPlay) rememberVodProgress(video.currentSrc || video.src, video.currentTime, video.duration);
+    });
+    video.addEventListener("seeked", function() {
+      if (isVodPlay) rememberVodProgress(video.currentSrc || video.src, video.currentTime, video.duration);
+    });
+    window.addEventListener("pagehide", function() {
+      if (isVodPlay) rememberVodProgress(video.currentSrc || video.src, video.currentTime, video.duration);
+    });
+
     function playVod(url, label, src, ep) {
       isVodPlay = true;
       const site = (src && src.site) || "";
       const from = (src && src.from) || "";
       vodPlaying = { url: url, site: site, from: from, label: label || "" };
       vodPreferredSource = sourceKey(src);
-      playChannel("/api/vod/proxy?url=" + encodeURIComponent(url));
+      const proxyUrl = "/api/vod/proxy?url=" + encodeURIComponent(url);
+      const resumeAt = getVodResumeTime(proxyUrl);
+      vodResumeTarget = resumeAt > 0 ? resumeAt : null;
+      playChannel(proxyUrl);
       const parts = (label || "").split(" ");
       const epName = (ep && ep.ep) || (parts.length > 1 ? parts.slice(1).join(" ") : "");
       const movieName = (vodDetailItem && vodDetailItem.name) || parts[0] || "";
