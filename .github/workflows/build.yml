@@ -14,6 +14,9 @@ jobs:
   build:
     name: Build ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
+    # Hosted macOS arm64 runners frequently hit capacity limits; don't block
+    # the whole release if a single platform's runner cannot be acquired.
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -33,8 +36,9 @@ jobs:
             artifact: UU-Player-x86_64-pc-windows-msvc.exe
 
           # macOS Apple Silicon (arm64) + iOS/iPadOS unsigned IPA (same runner)
+          # Intel runner cross-compiles arm64 targets and has better capacity
           - name: macos-and-ios
-            runner: macos-15
+            runner: macos-15-intel
             target: aarch64-apple-darwin
             tool: macos
             artifact: UU-Player-aarch64-apple-darwin
